@@ -2,7 +2,7 @@
   "info": {
     "name": "Gestión de turnos - pruebas de endpoints",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Ejecutar en orden. Requiere la aplicación en http://localhost:8080 y PostgreSQL con los scripts de database/. Variables: moduloId y agenteId usan los datos iniciales (módulo 1, agente 2)."
+    "description": "Ejecutar en orden. Requiere la aplicación en http://localhost:8080 y PostgreSQL con los scripts de database/. La colección usa Basic Auth con ana / ana123 (rol USUARIO); el DELETE usa admin / admin123 (rol ADMIN). Son usuarios de prueba. Variables: moduloId y agenteId usan los datos iniciales (módulo 1, agente 2)."
   },
   "variable": [
     {
@@ -394,7 +394,22 @@
             "{{turnoId}}"
           ]
         },
-        "description": "Cancela el turno del paso 08, que aún no inició atención."
+        "description": "Cancela el turno del paso 08, que aún no inició atención. Solo ADMIN puede usar DELETE: con ana respondería 403.",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "admin",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "admin123",
+              "type": "string"
+            }
+          ]
+        }
       }
     },
     {
@@ -557,6 +572,306 @@
         },
         "description": "Cambia la fecha por el día que quieras consultar (yyyy-MM-dd)."
       }
+    },
+    {
+      "name": "S1. GET sin credenciales (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/servicios",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "servicios"
+          ]
+        },
+        "description": "Seguridad: los GET son públicos."
+      }
+    },
+    {
+      "name": "S2. POST sin credenciales (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 401', function () { pm.response.to.have.status(401); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/turnos",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "turnos"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"servicioId\": {{servicioId}},\n  \"solicitante\": {\n    \"tipoDocumento\": \"CC\",\n    \"numeroDocumento\": \"1020304050\",\n    \"nombreCompleto\": \"Ana Pérez\"\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Seguridad: sin credenciales no se puede escribir."
+      }
+    },
+    {
+      "name": "S3. POST con ana y clave incorrecta (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 401', function () { pm.response.to.have.status(401); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "ana",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "ana999",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/turnos",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "turnos"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"servicioId\": {{servicioId}},\n  \"solicitante\": {\n    \"tipoDocumento\": \"CC\",\n    \"numeroDocumento\": \"1020304050\",\n    \"nombreCompleto\": \"Ana Pérez\"\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Seguridad: la clave está mal escrita, por eso no se sabe quién eres."
+      }
+    },
+    {
+      "name": "S4. POST con ana (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 201', function () { pm.response.to.have.status(201); });",
+              "pm.collectionVariables.set('turnoId', pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "ana",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "ana123",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/turnos",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "turnos"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"servicioId\": {{servicioId}},\n  \"solicitante\": {\n    \"tipoDocumento\": \"CC\",\n    \"numeroDocumento\": \"1020304050\",\n    \"nombreCompleto\": \"Ana Pérez\"\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Crea el turno que se usará en S5 y S6. Si responde 409, la persona ya tiene un turno activo en ese servicio."
+      }
+    },
+    {
+      "name": "S5. DELETE con ana (403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 403', function () { pm.response.to.have.status(403); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "ana",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "ana123",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/turnos/{{turnoId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "turnos",
+            "{{turnoId}}"
+          ]
+        },
+        "description": "Seguridad: ana se identificó bien, pero su rol USUARIO no puede borrar."
+      }
+    },
+    {
+      "name": "S6. DELETE con admin (204)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 204', function () { pm.response.to.have.status(204); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "admin",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "admin123",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/turnos/{{turnoId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "turnos",
+            "{{turnoId}}"
+          ]
+        },
+        "description": "Seguridad: el rol ADMIN sí puede. Responde 204 porque la cancelación no devuelve cuerpo."
+      }
     }
-  ]
+  ],
+  "auth": {
+    "type": "basic",
+    "basic": [
+      {
+        "key": "username",
+        "value": "ana",
+        "type": "string"
+      },
+      {
+        "key": "password",
+        "value": "ana123",
+        "type": "string"
+      }
+    ]
+  }
 }
