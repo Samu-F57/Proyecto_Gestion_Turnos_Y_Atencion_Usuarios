@@ -1,5 +1,6 @@
 package co.edu.autonoma.Gestion_Turnos_Atencion_Usuarios.controller;
 
+import static co.edu.autonoma.Gestion_Turnos_Atencion_Usuarios.controller.AutenticacionBasica.basic;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -17,10 +18,12 @@ import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import co.edu.autonoma.Gestion_Turnos_Atencion_Usuarios.config.SecurityConfig;
 import co.edu.autonoma.Gestion_Turnos_Atencion_Usuarios.domain.EstadoTurno;
 import co.edu.autonoma.Gestion_Turnos_Atencion_Usuarios.dto.CambiarEstadoTurnoRequest;
 import co.edu.autonoma.Gestion_Turnos_Atencion_Usuarios.dto.EmitirTurnoRequest;
@@ -35,6 +38,7 @@ import co.edu.autonoma.Gestion_Turnos_Atencion_Usuarios.service.TurnoEstadoServi
 import co.edu.autonoma.Gestion_Turnos_Atencion_Usuarios.service.TurnoService;
 
 @WebMvcTest(TurnoController.class)
+@Import(SecurityConfig.class)
 class TurnoControllerTest {
 
     @Autowired
@@ -84,7 +88,8 @@ class TurnoControllerTest {
                 7L, "ORI-261005-007", "Orientación", EstadoTurno.EN_ESPERA,
                 LocalDate.of(2026, 10, 5), 7, LocalDateTime.of(2026, 10, 5, 8, 0)));
 
-        mockMvc.perform(post("/api/turnos").contentType(MediaType.APPLICATION_JSON).content(CUERPO))
+        mockMvc.perform(post("/api/turnos").header("Authorization", basic("ana", "ana123"))
+                        .contentType(MediaType.APPLICATION_JSON).content(CUERPO))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(7))
                 .andExpect(jsonPath("$.codigo").value("ORI-261005-007"))
@@ -97,7 +102,8 @@ class TurnoControllerTest {
         when(emisionTurnoService.emitir(any(EmitirTurnoRequest.class)))
                 .thenThrow(new ReglaNegocioException("El solicitante ya tiene un turno activo"));
 
-        mockMvc.perform(post("/api/turnos").contentType(MediaType.APPLICATION_JSON).content(CUERPO))
+        mockMvc.perform(post("/api/turnos").header("Authorization", basic("ana", "ana123"))
+                        .contentType(MediaType.APPLICATION_JSON).content(CUERPO))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.estado").value(409))
                 .andExpect(jsonPath("$.mensaje").value("El solicitante ya tiene un turno activo"));
@@ -108,14 +114,16 @@ class TurnoControllerTest {
         when(emisionTurnoService.emitir(any(EmitirTurnoRequest.class)))
                 .thenThrow(new SolicitudInvalidaException("servicioId es obligatorio"));
 
-        mockMvc.perform(post("/api/turnos").contentType(MediaType.APPLICATION_JSON).content("{}"))
+        mockMvc.perform(post("/api/turnos").header("Authorization", basic("ana", "ana123"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.mensaje").value("servicioId es obligatorio"));
     }
 
     @Test
     void emitirTurnoConJsonMalFormadoResponde400() throws Exception {
-        mockMvc.perform(post("/api/turnos").contentType(MediaType.APPLICATION_JSON).content("{no es json"))
+        mockMvc.perform(post("/api/turnos").header("Authorization", basic("ana", "ana123"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{no es json"))
                 .andExpect(status().isBadRequest());
     }
 
@@ -124,7 +132,8 @@ class TurnoControllerTest {
         when(turnoEstadoService.cambiarEstado(eq(7L), any(CambiarEstadoTurnoRequest.class)))
                 .thenReturn(new TurnoEstadoResponse(7L, "ORI-261005-007", EstadoTurno.EN_ATENCION));
 
-        mockMvc.perform(patch("/api/turnos/7/estado").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(patch("/api/turnos/7/estado").header("Authorization", basic("ana", "ana123"))
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"estado\": \"EN_ATENCION\", \"usuarioId\": 2}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(7))
@@ -136,7 +145,8 @@ class TurnoControllerTest {
         when(turnoEstadoService.cambiarEstado(eq(7L), any(CambiarEstadoTurnoRequest.class)))
                 .thenThrow(new ReglaNegocioException("Transición no permitida: FINALIZADO a EN_ESPERA"));
 
-        mockMvc.perform(patch("/api/turnos/7/estado").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(patch("/api/turnos/7/estado").header("Authorization", basic("ana", "ana123"))
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"estado\": \"EN_ESPERA\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.mensaje").value("Transición no permitida: FINALIZADO a EN_ESPERA"));
@@ -144,7 +154,7 @@ class TurnoControllerTest {
 
     @Test
     void cancelarTurnoResponde204SinCuerpo() throws Exception {
-        mockMvc.perform(delete("/api/turnos/7"))
+        mockMvc.perform(delete("/api/turnos/7").header("Authorization", basic("admin", "admin123")))
                 .andExpect(status().isNoContent());
     }
 
@@ -153,7 +163,7 @@ class TurnoControllerTest {
         doThrow(new RecursoNoEncontradoException("No existe el turno 9"))
                 .when(turnoEstadoService).cancelar(9L);
 
-        mockMvc.perform(delete("/api/turnos/9"))
+        mockMvc.perform(delete("/api/turnos/9").header("Authorization", basic("admin", "admin123")))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.mensaje").value("No existe el turno 9"));
     }
@@ -163,7 +173,7 @@ class TurnoControllerTest {
         doThrow(new ReglaNegocioException("Solo se puede cancelar un turno antes de iniciar su atención"))
                 .when(turnoEstadoService).cancelar(7L);
 
-        mockMvc.perform(delete("/api/turnos/7"))
+        mockMvc.perform(delete("/api/turnos/7").header("Authorization", basic("admin", "admin123")))
                 .andExpect(status().isConflict());
     }
 }

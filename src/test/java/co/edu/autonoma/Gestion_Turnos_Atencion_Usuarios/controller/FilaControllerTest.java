@@ -1,5 +1,6 @@
 package co.edu.autonoma.Gestion_Turnos_Atencion_Usuarios.controller;
 
+import static co.edu.autonoma.Gestion_Turnos_Atencion_Usuarios.controller.AutenticacionBasica.basic;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -12,15 +13,18 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import co.edu.autonoma.Gestion_Turnos_Atencion_Usuarios.config.SecurityConfig;
 import co.edu.autonoma.Gestion_Turnos_Atencion_Usuarios.dto.FilaResponse;
 import co.edu.autonoma.Gestion_Turnos_Atencion_Usuarios.dto.FilaTurnoResponse;
 import co.edu.autonoma.Gestion_Turnos_Atencion_Usuarios.exception.RecursoNoEncontradoException;
 import co.edu.autonoma.Gestion_Turnos_Atencion_Usuarios.service.FilaService;
 
 @WebMvcTest(FilaController.class)
+@Import(SecurityConfig.class)
 class FilaControllerTest {
 
     @Autowired
