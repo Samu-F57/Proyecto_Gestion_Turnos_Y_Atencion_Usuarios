@@ -8,6 +8,30 @@ Origen de cada petición:
 
 Errores: los implementados devuelven `{"estado": 404, "mensaje": "..."}` para recurso inexistente y 400 para parámetros ausentes o inválidos.
 
+## Seguridad
+
+La API usa Spring Security con **HTTP Basic**: en cada petición se envía el encabezado `Authorization: Basic ...` con usuario y contraseña. Las contraseñas se guardan como hash BCrypt (costo 10). La protección actúa antes de los controladores.
+
+Usuarios de prueba (en memoria; no usar en producción):
+
+| Usuario | Contraseña | Rol |
+|---|---|---|
+| `ana` | `ana123` | `USUARIO` |
+| `admin` | `admin123` | `ADMIN` |
+
+Reglas de acceso, en este orden (gana la primera que coincide):
+
+| # | Regla | Quién puede | Sin permiso responde |
+|---|---|---|---|
+| 1 | `/error` | Cualquiera | — |
+| 2 | GET `/api/**` | Público, sin credenciales | — |
+| 3 | DELETE `/api/**` | Solo `ADMIN` | 401 sin credenciales; 403 con rol `USUARIO` |
+| 4 | Todo lo demás (POST, PUT, PATCH) | Cualquier usuario autenticado | 401 sin credenciales |
+
+401 significa que no se sabe quién eres (faltan credenciales o son incorrectas). 403 significa que se sabe quién eres, pero tu rol no alcanza.
+
+Credenciales de cada petición de abajo: los GET no necesitan ninguna; POST, PUT y PATCH requieren `ana` o `admin`; DELETE requiere `admin`.
+
 ## 1. Peticiones del contrato
 
 ### GET /api/servicios — Implementado

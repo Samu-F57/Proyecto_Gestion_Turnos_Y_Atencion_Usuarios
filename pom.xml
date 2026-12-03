@@ -58,6 +58,12 @@
             <optional>true</optional>
         </dependency>
 
+        <!-- Spring Security: protege la API REST (autenticación y autorización) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+
         <!-- Pruebas REST Client -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

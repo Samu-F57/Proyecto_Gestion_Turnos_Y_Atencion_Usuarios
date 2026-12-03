@@ -1,5 +1,6 @@
 package co.edu.autonoma.Gestion_Turnos_Atencion_Usuarios.controller;
 
+import static co.edu.autonoma.Gestion_Turnos_Atencion_Usuarios.controller.AutenticacionBasica.basic;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
@@ -13,10 +14,12 @@ import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import co.edu.autonoma.Gestion_Turnos_Atencion_Usuarios.config.SecurityConfig;
 import co.edu.autonoma.Gestion_Turnos_Atencion_Usuarios.domain.EstadoModulo;
 import co.edu.autonoma.Gestion_Turnos_Atencion_Usuarios.domain.EstadoTurno;
 import co.edu.autonoma.Gestion_Turnos_Atencion_Usuarios.dto.CambiarEstadoModuloRequest;
@@ -30,6 +33,7 @@ import co.edu.autonoma.Gestion_Turnos_Atencion_Usuarios.service.LlamadoTurnoServ
 import co.edu.autonoma.Gestion_Turnos_Atencion_Usuarios.service.ModuloService;
 
 @WebMvcTest(ModuloController.class)
+@Import(SecurityConfig.class)
 class ModuloControllerTest {
 
     @Autowired
@@ -46,7 +50,8 @@ class ModuloControllerTest {
         when(moduloService.cambiarEstado(eq(1L), any(CambiarEstadoModuloRequest.class)))
                 .thenReturn(new ModuloEstadoResponse(1L, "M1", EstadoModulo.ABIERTO, "Agente Uno"));
 
-        mockMvc.perform(patch("/api/modulos/1/estado").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(patch("/api/modulos/1/estado").header("Authorization", basic("ana", "ana123"))
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"estado\": \"ABIERTO\", \"agenteId\": 2}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.codigo").value("M1"))
@@ -59,7 +64,8 @@ class ModuloControllerTest {
         when(moduloService.cambiarEstado(eq(1L), any(CambiarEstadoModuloRequest.class)))
                 .thenThrow(new ReglaNegocioException("El módulo tiene un turno en curso"));
 
-        mockMvc.perform(patch("/api/modulos/1/estado").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(patch("/api/modulos/1/estado").header("Authorization", basic("ana", "ana123"))
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"estado\": \"CERRADO\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.mensaje").value("El módulo tiene un turno en curso"));
@@ -70,13 +76,15 @@ class ModuloControllerTest {
         when(moduloService.cambiarEstado(eq(1L), any(CambiarEstadoModuloRequest.class)))
                 .thenThrow(new SolicitudInvalidaException("estado es obligatorio"));
 
-        mockMvc.perform(patch("/api/modulos/1/estado").contentType(MediaType.APPLICATION_JSON).content("{}"))
+        mockMvc.perform(patch("/api/modulos/1/estado").header("Authorization", basic("ana", "ana123"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
     void cambiarEstadoConEstadoDesconocidoResponde400() throws Exception {
-        mockMvc.perform(patch("/api/modulos/1/estado").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(patch("/api/modulos/1/estado").header("Authorization", basic("ana", "ana123"))
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"estado\": \"VOLANDO\"}"))
                 .andExpect(status().isBadRequest());
     }
@@ -87,7 +95,8 @@ class ModuloControllerTest {
                 .thenReturn(new TurnoLlamadoResponse("ORI-261005-002", EstadoTurno.LLAMADO,
                         "Módulo 1", "Agente Uno", LocalDateTime.of(2026, 10, 5, 8, 30)));
 
-        mockMvc.perform(post("/api/modulos/1/siguiente-turno").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/modulos/1/siguiente-turno").header("Authorization", basic("ana", "ana123"))
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"agenteId\": 2}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.codigo").value("ORI-261005-002"))
@@ -101,7 +110,8 @@ class ModuloControllerTest {
         when(llamadoTurnoService.llamarSiguiente(eq(1L), any(LlamarSiguienteTurnoRequest.class)))
                 .thenThrow(new RecursoNoEncontradoException("No hay turnos en espera"));
 
-        mockMvc.perform(post("/api/modulos/1/siguiente-turno").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/modulos/1/siguiente-turno").header("Authorization", basic("ana", "ana123"))
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"agenteId\": 2}"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.mensaje").value("No hay turnos en espera"));
@@ -112,7 +122,8 @@ class ModuloControllerTest {
         when(llamadoTurnoService.llamarSiguiente(eq(1L), any(LlamarSiguienteTurnoRequest.class)))
                 .thenThrow(new ReglaNegocioException("El módulo Módulo 1 no está abierto"));
 
-        mockMvc.perform(post("/api/modulos/1/siguiente-turno").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/modulos/1/siguiente-turno").header("Authorization", basic("ana", "ana123"))
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"agenteId\": 2}"))
                 .andExpect(status().isConflict());
     }
